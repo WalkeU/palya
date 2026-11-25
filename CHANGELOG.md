@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- Figyelmeztetés nem mentett változásokra a feladat és ügyfél panel bezárásakor (leírás, el nem küldött komment); Esc-re bezáráskor is elmentődnek a blurra mentő mezők
 - Felelős választó: gépeléssel szűr (ékezet nélkül is), Enterrel kiválasztja a legjobb találatot, nyilakkal lehet lépkedni
 
 ## v1.2.10 - 2026-11-03
