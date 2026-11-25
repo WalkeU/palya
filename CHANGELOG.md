@@ -1,8 +1,10 @@
 # Changelog
 
 ## Unreleased
-- Figyelmeztetés nem mentett változásokra a feladat és ügyfél panel bezárásakor (leírás, el nem küldött komment); Esc-re bezáráskor is elmentődnek a blurra mentő mezők
-- Felelős választó: gépeléssel szűr (ékezet nélkül is), Enterrel kiválasztja a legjobb találatot, nyilakkal lehet lépkedni
+
+## v1.2.11 - 2026-11-25
+- Added an unsaved-changes warning when closing the task or customer detail panel (unsaved description, unsent comment); closing with Escape now also saves the save-on-blur fields
+- Assignee picker is now type-to-search (accent-insensitive): typing highlights the best match, Enter selects it, arrow keys move
 
 ## v1.2.10 - 2026-11-03
 - Fixed CRITICAL image CVEs: updated proxy-addr to 2.0.8 and removed npm (with its bundled tar) from the runtime image
