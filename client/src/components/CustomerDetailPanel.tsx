@@ -7,6 +7,7 @@ import { StagePicker } from "./StagePicker";
 import { ScalePicker } from "./ScalePicker";
 import { CommentList } from "./CommentList";
 import { useEscapeToClose } from "../hooks/useEscapeToClose";
+import { useUnsavedGuard } from "../hooks/useUnsavedGuard";
 
 export function CustomerDetailPanel({
   customer,
@@ -21,7 +22,6 @@ export function CustomerDetailPanel({
   onUpdated: (c: Customer) => void;
   onDeleted: (id: number) => void;
 }) {
-  useEscapeToClose(onClose);
   const { customerStages: STAGES } = useStages();
   const [form, setForm] = useState({
     name: customer.name || "",
@@ -40,6 +40,13 @@ export function CustomerDetailPanel({
   const [comments, setComments] = useState<Comment[]>([]);
   const [newComment, setNewComment] = useState("");
   const [postingComment, setPostingComment] = useState(false);
+
+  // Fields save on blur; only a typed-but-unsent comment can be lost.
+  const { guard, confirming, dialog: unsavedDialog } = useUnsavedGuard(
+    newComment.trim() !== ""
+  );
+  const requestClose = () => guard(onClose);
+  useEscapeToClose(confirming ? () => {} : requestClose);
 
   useEffect(() => {
     setForm({
@@ -128,7 +135,7 @@ export function CustomerDetailPanel({
     <>
       <div
         className="fixed inset-0 z-30 bg-night/20 animate-fade-in"
-        onClick={onClose}
+        onClick={requestClose}
       />
       <aside className="fixed right-0 top-0 z-40 flex h-full w-full max-w-md animate-panel-in flex-col border-l border-ink-100 bg-ink-50 shadow-panel">
         <div className="flex items-center justify-between border-b border-ink-100 bg-surface px-5 py-4">
@@ -177,7 +184,7 @@ export function CustomerDetailPanel({
             </p>
           </div>
           <button
-            onClick={onClose}
+            onClick={requestClose}
             className="rounded-full p-1.5 text-ink-500 transition hover:bg-ink-100 hover:text-ink-900"
             aria-label="Bezárás"
           >
@@ -359,6 +366,8 @@ export function CustomerDetailPanel({
           </div>
         </div>
       </aside>
+
+      {unsavedDialog}
     </>
   );
 }

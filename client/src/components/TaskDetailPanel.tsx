@@ -9,6 +9,7 @@ import { Avatar } from "./Avatar";
 import { CommentList } from "./CommentList";
 import { NewTaskModal } from "./NewTaskModal";
 import { useEscapeToClose } from "../hooks/useEscapeToClose";
+import { useUnsavedGuard } from "../hooks/useUnsavedGuard";
 
 function formatDateTime(iso: string): string {
   return new Date(iso + "Z").toLocaleString("hu-HU", {
@@ -39,7 +40,6 @@ export function TaskDetailPanel({
   onTaskCreated: (t: Task) => void;
   onOpenTask: (t: Task) => void;
 }) {
-  useEscapeToClose(onClose);
   const [form, setForm] = useState({
     title: task.title,
     description: task.description || "",
@@ -59,6 +59,14 @@ export function TaskDetailPanel({
   const [postingComment, setPostingComment] = useState(false);
   const [addingSubtask, setAddingSubtask] = useState(false);
   const titleRef = useRef<HTMLTextAreaElement>(null);
+
+  // The description only saves via "Frissítés" and a comment only on send;
+  // the title saves on blur, so it can't be lost by closing.
+  const descriptionDirty = form.description.trim() !== (task.description || "");
+  const dirty = descriptionDirty || newComment.trim() !== "";
+  const { guard, confirming, dialog: unsavedDialog } = useUnsavedGuard(dirty);
+  const requestClose = () => guard(onClose);
+  useEscapeToClose(confirming ? () => {} : requestClose);
 
   useEffect(() => {
     const el = titleRef.current;
@@ -163,7 +171,7 @@ export function TaskDetailPanel({
     <>
       <div
         className="fixed inset-0 z-30 bg-night/20 animate-fade-in"
-        onClick={onClose}
+        onClick={requestClose}
       />
       <aside
         className={`fixed right-0 top-0 z-40 flex h-full w-full max-w-md animate-panel-in flex-col border-l bg-ink-50 shadow-panel ${
@@ -245,7 +253,7 @@ export function TaskDetailPanel({
             </svg>
           </button>
           <button
-            onClick={onClose}
+            onClick={requestClose}
             className="rounded-full p-1.5 text-ink-500 transition hover:bg-ink-100 hover:text-ink-900"
             aria-label="Bezárás"
           >
@@ -352,7 +360,7 @@ export function TaskDetailPanel({
                 <button
                   type="button"
                   onClick={handleUpdateDescription}
-                  disabled={form.description.trim() === (task.description || "")}
+                  disabled={!descriptionDirty}
                   className="rounded-md bg-night px-3 py-1.5 text-xs font-medium text-white transition hover:bg-brand-600 disabled:opacity-50"
                 >
                   Frissítés
@@ -377,7 +385,7 @@ export function TaskDetailPanel({
                   <button
                     key={c.id}
                     type="button"
-                    onClick={() => onOpenTask(c)}
+                    onClick={() => guard(() => onOpenTask(c))}
                     className="flex w-full items-center gap-2 rounded-lg px-1 py-1.5 text-left transition hover:bg-ink-100/60"
                   >
                     <span
@@ -500,6 +508,8 @@ export function TaskDetailPanel({
           }}
         />
       )}
+
+      {unsavedDialog}
     </>
   );
 }
