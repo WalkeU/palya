@@ -70,6 +70,11 @@ export function TopBar({ onNewCustomer }: { onNewCustomer?: () => void }) {
                 label="Költségek"
                 active={location.pathname === "/koltsegek"}
               />
+              <NavLink
+                to="/leltar"
+                label="Leltár"
+                active={location.pathname === "/leltar"}
+              />
             </nav>
           </div>
 
@@ -117,6 +122,12 @@ export function TopBar({ onNewCustomer }: { onNewCustomer?: () => void }) {
             to="/koltsegek"
             label="Költségek"
             active={location.pathname === "/koltsegek"}
+            compact
+          />
+          <NavLink
+            to="/leltar"
+            label="Leltár"
+            active={location.pathname === "/leltar"}
             compact
           />
           {isCustomers && onNewCustomer && (

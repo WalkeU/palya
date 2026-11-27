@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- Added an inventory page (Leltár): track stock items with a total count and notes, hand units over to anyone (split across several holders), take them back, and see who holds what; clicking an item opens one panel listing every business with how many they hold, editable and saved at once
 
 ## v1.2.11 - 2026-11-25
 - Added an unsaved-changes warning when closing the task or customer detail panel (unsaved description, unsent comment); closing with Escape now also saves the save-on-blur fields

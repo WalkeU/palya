@@ -149,6 +149,33 @@ db.exec(`
     PRIMARY KEY (expense_id, user_id)
   );
 
+  -- Leltár: things the team keeps in stock (e.g. phone holders), with a total
+  -- count. Units handed out live in inventory_allocations; what's left in stock
+  -- is quantity minus the sum of those.
+  CREATE TABLE IF NOT EXISTS inventory_items (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    name TEXT NOT NULL,
+    quantity INTEGER NOT NULL DEFAULT 0 CHECK (quantity >= 0),
+    note TEXT,
+    created_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+    created_at TEXT NOT NULL DEFAULT (datetime('now')),
+    updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+  );
+
+  -- Who got how many of an item ("itt 1, ott 24"). holder is free text since
+  -- recipients are often not app users (customers, partners, anyone).
+  CREATE TABLE IF NOT EXISTS inventory_allocations (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    item_id INTEGER NOT NULL REFERENCES inventory_items(id) ON DELETE CASCADE,
+    holder TEXT NOT NULL,
+    quantity INTEGER NOT NULL CHECK (quantity > 0),
+    given_on TEXT,
+    note TEXT,
+    created_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+    created_at TEXT NOT NULL DEFAULT (datetime('now')),
+    updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+  );
+
   CREATE TABLE IF NOT EXISTS app_settings (
     key TEXT PRIMARY KEY,
     value TEXT NOT NULL
@@ -159,6 +186,7 @@ db.exec(`
   CREATE INDEX IF NOT EXISTS idx_tasks_stage ON tasks(stage);
   CREATE INDEX IF NOT EXISTS idx_task_comments_task ON task_comments(task_id);
   CREATE INDEX IF NOT EXISTS idx_expenses_spent_on ON expenses(spent_on);
+  CREATE INDEX IF NOT EXISTS idx_inventory_allocations_item ON inventory_allocations(item_id);
 `);
 
 // Migration: `business` column and `name` becoming nullable were added

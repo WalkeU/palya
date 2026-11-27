@@ -257,6 +257,49 @@ export const updateExpenseSchema = z.object({
   split_with: z.array(z.number().int()).max(200).optional(),
 });
 
+const inventoryQuantityField = z.number().int().min(0).max(1_000_000);
+const optionalDateField = z
+  .string()
+  .regex(/^\d{4}-\d{2}-\d{2}$/, "Érvénytelen dátum")
+  .nullable()
+  .optional();
+
+export const createInventoryItemSchema = z.object({
+  name: z.string().trim().min(1, "A megnevezés megadása kötelező").max(120),
+  quantity: inventoryQuantityField.default(0),
+  note: z.string().trim().max(2000).nullable().optional(),
+});
+
+export const updateInventoryItemSchema = z.object({
+  name: z.string().trim().min(1).max(120).optional(),
+  quantity: inventoryQuantityField.optional(),
+  note: z.string().trim().max(2000).nullable().optional(),
+});
+
+export const createInventoryAllocationSchema = z.object({
+  holder: z.string().trim().min(1, "Add meg, kinél van").max(120),
+  quantity: z.number().int().min(1).max(1_000_000),
+  given_on: optionalDateField,
+  note: z.string().trim().max(1000).nullable().optional(),
+});
+
+export const updateInventoryAllocationSchema = createInventoryAllocationSchema.partial();
+
+// One save from the item's management panel: item fields plus the absolute
+// per-holder counts the user changed ("Kovács Kft.: 24").
+export const bulkInventorySchema = updateInventoryItemSchema.extend({
+  given_on: optionalDateField,
+  holdings: z
+    .array(
+      z.object({
+        holder: z.string().trim().min(1).max(120),
+        quantity: z.number().int().min(0).max(1_000_000),
+      })
+    )
+    .max(5000)
+    .optional(),
+});
+
 export const settleExpensesSchema = z.object({
   ids: z.array(z.number().int()).min(1).max(5000),
 });
