@@ -1,4 +1,4 @@
-import { FormEvent, useEffect, useState } from "react";
+import { FormEvent, useEffect, useRef, useState } from "react";
 import type { AppSettings, ClosedReason, Comment, Customer, Stage } from "../types";
 import { CLOSED_REASONS } from "../types";
 import { useStages } from "../utils/stages";
@@ -6,6 +6,7 @@ import { api } from "../api/client";
 import { StagePicker } from "./StagePicker";
 import { ScalePicker } from "./ScalePicker";
 import { CommentList } from "./CommentList";
+import { useClickOutside } from "../hooks/useClickOutside";
 import { useEscapeToClose } from "../hooks/useEscapeToClose";
 import { useUnsavedGuard } from "../hooks/useUnsavedGuard";
 
@@ -47,6 +48,8 @@ export function CustomerDetailPanel({
   );
   const requestClose = () => guard(onClose);
   useEscapeToClose(confirming ? () => {} : requestClose);
+  const panelRef = useRef<HTMLElement>(null);
+  useClickOutside(panelRef, requestClose);
 
   useEffect(() => {
     setForm({
@@ -133,11 +136,11 @@ export function CustomerDetailPanel({
 
   return (
     <>
-      <div
-        className="fixed inset-0 z-30 bg-night/20 animate-fade-in"
-        onClick={requestClose}
-      />
-      <aside className="fixed right-0 top-0 z-40 flex h-full w-full max-w-md animate-panel-in flex-col border-l border-ink-100 bg-ink-50 shadow-panel">
+      <div className="fixed inset-0 z-30 bg-night/20 animate-fade-in" />
+      <aside
+        ref={panelRef}
+        className="fixed right-0 top-0 z-40 flex h-full w-full max-w-md animate-panel-in flex-col border-l border-ink-100 bg-ink-50 shadow-panel"
+      >
         <div className="flex items-center justify-between border-b border-ink-100 bg-surface px-5 py-4">
           <div className="min-w-0 flex-1">
             {[

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { TeamMember } from "../types";
 import { Avatar } from "./Avatar";
+import { useClickOutside } from "../hooks/useClickOutside";
 
 // Lowercase and strip accents, so "gab" finds "Gábor".
 function normalize(s: string): string {
@@ -31,15 +32,7 @@ export function AssigneePicker({
   const inputRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
-    function handleClick(e: MouseEvent) {
-      if (ref.current && !ref.current.contains(e.target as Node)) {
-        setOpen(false);
-      }
-    }
-    document.addEventListener("mousedown", handleClick);
-    return () => document.removeEventListener("mousedown", handleClick);
-  }, []);
+  useClickOutside(ref, () => setOpen(false), open);
 
   const selected = members.find((m) => String(m.id) === value);
 

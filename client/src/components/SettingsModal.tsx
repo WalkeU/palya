@@ -14,6 +14,7 @@ import { PasswordInput } from "./PasswordInput";
 import { UsersManagement } from "./UsersManagement";
 import { ConfirmDialog } from "./ConfirmDialog";
 import { IconPicker, LinkIcon, SettingsIcon, type SettingsIconName } from "./icons";
+import { useClickOutside } from "../hooks/useClickOutside";
 import { useEscapeToClose } from "../hooks/useEscapeToClose";
 
 const AVATAR_SIZE = 160;
@@ -1034,6 +1035,8 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
   }, [onClose]);
 
   useEscapeToClose(requestClose);
+  const cardRef = useRef<HTMLDivElement>(null);
+  useClickOutside(cardRef, requestClose);
 
   const tabs: { key: Tab; label: string; icon: SettingsIconName }[] = [
     { key: "profil", label: "Profil", icon: "user" },
@@ -1050,12 +1053,12 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
 
   return (
     <>
-      <div
-        className="fixed inset-0 z-40 bg-night/25 animate-fade-in"
-        onClick={requestClose}
-      />
+      <div className="fixed inset-0 z-40 bg-night/25 animate-fade-in" />
       <div className="fixed inset-0 z-50 flex items-center justify-center px-3 py-6 sm:px-6">
-        <div className="flex h-full w-full max-w-5xl animate-rise-in flex-col overflow-hidden rounded-2xl border border-ink-100 bg-ink-50 shadow-panel">
+        <div
+          ref={cardRef}
+          className="flex h-full w-full max-w-5xl animate-rise-in flex-col overflow-hidden rounded-2xl border border-ink-100 bg-ink-50 shadow-panel"
+        >
           <div className="flex items-center justify-between border-b border-ink-100 bg-surface px-5 py-4">
             <h1 className="font-display text-xl font-medium text-ink-950">Beállítások</h1>
             <button

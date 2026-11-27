@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- Popups (modals, side panels, dropdowns, confirm dialogs) now close when clicking outside them, via one shared useClickOutside hook; only the topmost layer closes, and the unsaved-changes warning still applies
 - Added an inventory page (Leltár): track stock items with a total count and notes, hand units over to anyone (split across several holders), take them back, and see who holds what; clicking an item opens one panel listing every business with how many they hold, editable and saved at once
 
 ## v1.2.11 - 2026-11-25

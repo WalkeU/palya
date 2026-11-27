@@ -1,7 +1,8 @@
-import { FormEvent, useState } from "react";
+import { FormEvent, useRef, useState } from "react";
 import type { InventoryAllocation, InventoryItem } from "../types";
 import { api, ApiError } from "../api/client";
 import { ConfirmDialog } from "./ConfirmDialog";
+import { useClickOutside } from "../hooks/useClickOutside";
 import { useEscapeToClose } from "../hooks/useEscapeToClose";
 import { useUnsavedGuard } from "../hooks/useUnsavedGuard";
 import { formatGrouped, todayIso } from "../utils/format";
@@ -29,11 +30,15 @@ function ModalShell({
   children: React.ReactNode;
   wide?: boolean;
 }) {
+  const formRef = useRef<HTMLFormElement>(null);
+  useClickOutside(formRef, onClose);
+
   return (
     <>
-      <div className="fixed inset-0 z-30 bg-night/25 animate-fade-in" onClick={onClose} />
+      <div className="fixed inset-0 z-30 bg-night/25 animate-fade-in" />
       <div className="fixed inset-0 z-40 flex items-center justify-center px-4 py-6">
         <form
+          ref={formRef}
           onSubmit={onSubmit}
           noValidate
           className={`max-h-full w-full ${wide ? "max-w-2xl" : "max-w-md"} animate-rise-in overflow-y-auto rounded-2xl border border-ink-100 bg-surface p-6 shadow-panel`}

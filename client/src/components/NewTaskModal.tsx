@@ -5,6 +5,7 @@ import { api } from "../api/client";
 import { StagePicker } from "./StagePicker";
 import { TagChip } from "./TagChip";
 import { AssigneePicker } from "./AssigneePicker";
+import { useClickOutside } from "../hooks/useClickOutside";
 import { useEscapeToClose } from "../hooks/useEscapeToClose";
 
 export function NewTaskModal({
@@ -26,6 +27,8 @@ export function NewTaskModal({
   onCreated: (t: Task, keepOpen: boolean) => void;
 }) {
   useEscapeToClose(onClose);
+  const formRef = useRef<HTMLFormElement>(null);
+  useClickOutside(formRef, onClose);
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [assigneeId, setAssigneeId] = useState<string>("");
@@ -95,12 +98,10 @@ export function NewTaskModal({
 
   return (
     <>
-      <div
-        className="fixed inset-0 z-30 bg-night/25 animate-fade-in"
-        onClick={onClose}
-      />
+      <div className="fixed inset-0 z-30 bg-night/25 animate-fade-in" />
       <div className="fixed inset-0 z-40 flex items-center justify-center px-4 py-6">
         <form
+          ref={formRef}
           onSubmit={handleSubmit}
           className="max-h-full w-full max-w-md animate-rise-in overflow-y-auto rounded-2xl border border-ink-100 bg-surface p-6 shadow-panel"
         >
