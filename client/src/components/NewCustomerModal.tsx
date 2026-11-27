@@ -1,8 +1,9 @@
-import { FormEvent, useState } from "react";
+import { FormEvent, useRef, useState } from "react";
 import type { Customer, Stage } from "../types";
 import { useStages } from "../utils/stages";
 import { api } from "../api/client";
 import { StagePicker } from "./StagePicker";
+import { useClickOutside } from "../hooks/useClickOutside";
 import { useEscapeToClose } from "../hooks/useEscapeToClose";
 
 export function NewCustomerModal({
@@ -13,6 +14,8 @@ export function NewCustomerModal({
   onCreated: (c: Customer) => void;
 }) {
   useEscapeToClose(onClose);
+  const formRef = useRef<HTMLFormElement>(null);
+  useClickOutside(formRef, onClose);
   const [name, setName] = useState("");
   const [business, setBusiness] = useState("");
   const [phone, setPhone] = useState("");
@@ -55,12 +58,10 @@ export function NewCustomerModal({
 
   return (
     <>
-      <div
-        className="fixed inset-0 z-30 bg-night/25 animate-fade-in"
-        onClick={onClose}
-      />
+      <div className="fixed inset-0 z-30 bg-night/25 animate-fade-in" />
       <div className="fixed inset-0 z-40 flex items-center justify-center px-4 py-6">
         <form
+          ref={formRef}
           onSubmit={handleSubmit}
           className="max-h-full w-full max-w-md animate-rise-in overflow-y-auto rounded-2xl border border-ink-100 bg-surface p-6 shadow-panel"
         >

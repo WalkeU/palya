@@ -1,3 +1,5 @@
+import { useRef } from "react";
+import { useClickOutside } from "../hooks/useClickOutside";
 import { useEscapeToClose } from "../hooks/useEscapeToClose";
 
 export function ConfirmDialog({
@@ -16,15 +18,17 @@ export function ConfirmDialog({
   onCancel: () => void;
 }) {
   useEscapeToClose(onCancel);
+  const cardRef = useRef<HTMLDivElement>(null);
+  useClickOutside(cardRef, onCancel);
 
   return (
     <>
-      <div
-        className="fixed inset-0 z-[60] bg-night/30 animate-fade-in"
-        onClick={onCancel}
-      />
+      <div className="fixed inset-0 z-[60] bg-night/30 animate-fade-in" />
       <div className="fixed inset-0 z-[70] flex items-center justify-center px-4">
-        <div className="w-full max-w-sm animate-rise-in rounded-2xl border border-ink-100 bg-surface p-6 shadow-panel">
+        <div
+          ref={cardRef}
+          className="w-full max-w-sm animate-rise-in rounded-2xl border border-ink-100 bg-surface p-6 shadow-panel"
+        >
           <h2 className="mb-2 font-display text-lg font-medium text-ink-950">{title}</h2>
           <p className="mb-5 text-sm text-ink-500">{message}</p>
           <div className="flex justify-end gap-2">

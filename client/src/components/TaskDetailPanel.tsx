@@ -8,6 +8,7 @@ import { AssigneePicker } from "./AssigneePicker";
 import { Avatar } from "./Avatar";
 import { CommentList } from "./CommentList";
 import { NewTaskModal } from "./NewTaskModal";
+import { useClickOutside } from "../hooks/useClickOutside";
 import { useEscapeToClose } from "../hooks/useEscapeToClose";
 import { useUnsavedGuard } from "../hooks/useUnsavedGuard";
 
@@ -67,6 +68,8 @@ export function TaskDetailPanel({
   const { guard, confirming, dialog: unsavedDialog } = useUnsavedGuard(dirty);
   const requestClose = () => guard(onClose);
   useEscapeToClose(confirming ? () => {} : requestClose);
+  const panelRef = useRef<HTMLElement>(null);
+  useClickOutside(panelRef, requestClose);
 
   useEffect(() => {
     const el = titleRef.current;
@@ -169,11 +172,9 @@ export function TaskDetailPanel({
 
   return (
     <>
-      <div
-        className="fixed inset-0 z-30 bg-night/20 animate-fade-in"
-        onClick={requestClose}
-      />
+      <div className="fixed inset-0 z-30 bg-night/20 animate-fade-in" />
       <aside
+        ref={panelRef}
         className={`fixed right-0 top-0 z-40 flex h-full w-full max-w-md animate-panel-in flex-col border-l bg-ink-50 shadow-panel ${
           task.parent_task_id ? "border-subtask-500" : "border-ink-100"
         }`}

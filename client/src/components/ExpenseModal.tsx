@@ -1,10 +1,11 @@
-import { FormEvent, useState } from "react";
+import { FormEvent, useRef, useState } from "react";
 import type { Expense, ExpenseCategory, TeamMember } from "../types";
 import { EXPENSE_CATEGORIES } from "../types";
 import { api } from "../api/client";
 import { AssigneePicker } from "./AssigneePicker";
 import { Avatar } from "./Avatar";
 import { ConfirmDialog } from "./ConfirmDialog";
+import { useClickOutside } from "../hooks/useClickOutside";
 import { useEscapeToClose } from "../hooks/useEscapeToClose";
 import { formatGrouped, formatHuf, todayIso } from "../utils/format";
 import { sharesOf } from "../utils/split";
@@ -41,6 +42,8 @@ export function ExpenseModal({
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   // While the delete confirmation is open, Escape should close only that.
   useEscapeToClose(confirmingDelete ? () => {} : onClose);
+  const formRef = useRef<HTMLFormElement>(null);
+  useClickOutside(formRef, onClose);
 
   const isNew = !expense;
   const [title, setTitle] = useState(expense?.title ?? "");
@@ -130,9 +133,10 @@ export function ExpenseModal({
 
   return (
     <>
-      <div className="fixed inset-0 z-30 bg-night/25 animate-fade-in" onClick={onClose} />
+      <div className="fixed inset-0 z-30 bg-night/25 animate-fade-in" />
       <div className="fixed inset-0 z-40 flex items-center justify-center px-4 py-6">
         <form
+          ref={formRef}
           onSubmit={handleSubmit}
           noValidate
           className="max-h-full w-full max-w-md animate-rise-in overflow-y-auto rounded-2xl border border-ink-100 bg-surface p-6 shadow-panel"

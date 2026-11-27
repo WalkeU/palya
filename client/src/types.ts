@@ -194,6 +194,34 @@ export const EXPENSE_CATEGORY_BY_KEY = Object.fromEntries(
   EXPENSE_CATEGORIES.map((c) => [c.key, c])
 ) as Record<ExpenseCategory, (typeof EXPENSE_CATEGORIES)[number]>;
 
+export interface InventoryAllocation {
+  id: number;
+  item_id: number;
+  /** Free text: who has these units now (customer, partner, anyone). */
+  holder: string;
+  quantity: number;
+  /** Local calendar date, YYYY-MM-DD, or null if not recorded. */
+  given_on: string | null;
+  note: string | null;
+  created_by: number | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface InventoryItem {
+  id: number;
+  name: string;
+  /** Every unit the team has, handed out or not. */
+  quantity: number;
+  note: string | null;
+  /** Sum of allocations; quantity - allocated is still in stock. */
+  allocated: number;
+  allocations: InventoryAllocation[];
+  created_by: number | null;
+  created_at: string;
+  updated_at: string;
+}
+
 export type CustomerPrimaryField = "name" | "business";
 
 export interface AppSettings {
