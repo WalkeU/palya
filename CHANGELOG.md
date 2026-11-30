@@ -1,6 +1,8 @@
 # Changelog
 
 ## Unreleased
+
+## v1.2.13 - 2026-11-30
 - The new task window now asks before discarding typed text (title or description) when closed by an outside click, Escape or Mégse
 
 ## v1.2.12 - 2026-11-27
