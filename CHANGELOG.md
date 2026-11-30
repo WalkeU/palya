@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- The new task window now asks before discarding typed text (title or description) when closed by an outside click, Escape or Mégse
 
 ## v1.2.12 - 2026-11-27
 - Popups (modals, side panels, dropdowns, confirm dialogs) now close when clicking outside them, via one shared useClickOutside hook; only the topmost layer closes, and the unsaved-changes warning still applies

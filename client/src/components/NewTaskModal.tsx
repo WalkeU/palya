@@ -7,6 +7,7 @@ import { TagChip } from "./TagChip";
 import { AssigneePicker } from "./AssigneePicker";
 import { useClickOutside } from "../hooks/useClickOutside";
 import { useEscapeToClose } from "../hooks/useEscapeToClose";
+import { useUnsavedGuard } from "../hooks/useUnsavedGuard";
 
 export function NewTaskModal({
   members,
@@ -26,11 +27,17 @@ export function NewTaskModal({
   /** `keepOpen`: the "Még egy feladat" box was ticked, the modal stays up. */
   onCreated: (t: Task, keepOpen: boolean) => void;
 }) {
-  useEscapeToClose(onClose);
-  const formRef = useRef<HTMLFormElement>(null);
-  useClickOutside(formRef, onClose);
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+  // An accidental outside click / Escape must not throw away typed text.
+  const { guard, confirming, dialog: unsavedDialog } = useUnsavedGuard(
+    !submitting && (title.trim() !== "" || description.trim() !== "")
+  );
+  const requestClose = () => guard(onClose);
+  useEscapeToClose(confirming ? () => {} : requestClose);
+  const formRef = useRef<HTMLFormElement>(null);
+  useClickOutside(formRef, requestClose);
   const [assigneeId, setAssigneeId] = useState<string>("");
   const { taskStages: TASK_STAGES } = useStages();
   const [pickedStage, setStage] = useState<TaskStage>(defaultStage);
@@ -47,7 +54,6 @@ export function NewTaskModal({
   const [another, setAnother] = useState(false);
   const [lastCreated, setLastCreated] = useState<string | null>(null);
   const titleRef = useRef<HTMLInputElement>(null);
-  const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -209,7 +215,7 @@ export function NewTaskModal({
             )}
             <button
               type="button"
-              onClick={onClose}
+              onClick={requestClose}
               className="rounded-lg px-3.5 py-2 text-sm font-medium text-ink-500 transition hover:text-ink-900"
             >
               {lastCreated ? "Kész" : "Mégse"}
@@ -224,6 +230,7 @@ export function NewTaskModal({
           </div>
         </form>
       </div>
+      {unsavedDialog}
     </>
   );
 }
