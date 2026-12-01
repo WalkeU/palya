@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- Added a GET /healthz endpoint ({ ok, name, version }, 503 if the database is unreachable) outside session/CSRF/rate limiting, plus a Docker HEALTHCHECK on it
 
 ## v1.2.13 - 2026-11-30
 - The new task window now asks before discarding typed text (title or description) when closed by an outside click, Escape or Mégse
