@@ -1,6 +1,6 @@
 import { useEffect, useSyncExternalStore } from "react";
 import { api } from "../api/client";
-import type { AppSettings, StageDef } from "../types";
+import type { AppSettings, MilestoneMap, StageDef } from "../types";
 import { DEFAULT_CUSTOMER_STAGES, DEFAULT_TASK_STAGES } from "../types";
 
 // Customer / task stages are team-wide settings. Every page and panel needs
@@ -11,11 +11,14 @@ import { DEFAULT_CUSTOMER_STAGES, DEFAULT_TASK_STAGES } from "../types";
 interface StagesState {
   customerStages: StageDef[];
   taskStages: StageDef[];
+  /** Per customer stage steps ("Lépések"), shown on the board cards. */
+  customerMilestones: MilestoneMap;
 }
 
 let state: StagesState = {
   customerStages: DEFAULT_CUSTOMER_STAGES,
   taskStages: DEFAULT_TASK_STAGES,
+  customerMilestones: {},
 };
 let loaded = false;
 const listeners = new Set<() => void>();
@@ -24,8 +27,14 @@ function emit() {
   listeners.forEach((l) => l());
 }
 
-export function setStages(settings: Pick<AppSettings, "customerStages" | "taskStages">) {
-  state = { customerStages: settings.customerStages, taskStages: settings.taskStages };
+export function setStages(
+  settings: Pick<AppSettings, "customerStages" | "taskStages" | "customerMilestones">
+) {
+  state = {
+    customerStages: settings.customerStages,
+    taskStages: settings.taskStages,
+    customerMilestones: settings.customerMilestones ?? {},
+  };
   loaded = true;
   emit();
 }

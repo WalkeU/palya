@@ -7,6 +7,7 @@ import { api, ApiError } from "../api/client";
 import type { AppSettings, Link, Tag, User } from "../types";
 import { DEFAULT_CUSTOMER_STAGES, DEFAULT_TASK_STAGES, TAG_COLORS } from "../types";
 import { StagesEditor } from "./StagesEditor";
+import { MilestonesEditor } from "./MilestonesEditor";
 import { useStages } from "../utils/stages";
 import { Avatar } from "./Avatar";
 import { TagChip } from "./TagChip";
@@ -476,6 +477,7 @@ function LinksTab({ onDirtyChange }: { onDirtyChange: (dirty: boolean) => void }
     customerPrimaryField: "name",
     expenseSplitEnabled: false,
     customerAssigneeEnabled: false,
+    customerMilestones: {},
     customerStages: DEFAULT_CUSTOMER_STAGES,
     taskStages: DEFAULT_TASK_STAGES,
   });
@@ -767,7 +769,13 @@ function LinksTab({ onDirtyChange }: { onDirtyChange: (dirty: boolean) => void }
   );
 }
 
-function CustomersSettingsTab({ onStagesDirtyChange }: { onStagesDirtyChange: (dirty: boolean) => void }) {
+function CustomersSettingsTab({
+  onStagesDirtyChange,
+  onMilestonesDirtyChange,
+}: {
+  onStagesDirtyChange: (dirty: boolean) => void;
+  onMilestonesDirtyChange: (dirty: boolean) => void;
+}) {
   const { showToast } = useToast();
   const [primaryField, setPrimaryField] = useState<AppSettings["customerPrimaryField"]>("name");
   const [assigneeEnabled, setAssigneeEnabled] = useState(false);
@@ -883,6 +891,14 @@ function CustomersSettingsTab({ onStagesDirtyChange }: { onStagesDirtyChange: (d
           }}
           onDirtyChange={onStagesDirtyChange}
         />
+      </SettingsCard>
+      <SettingsCard title="Lépések">
+        <p className="mb-4 max-w-md text-sm text-ink-500">
+          Fázisonkénti teendők, például Kártyák kiadva vagy Designok megvannak. Az ügyfél
+          panelén kipipálhatók, a kártyán haladásjelzőként látszanak, a következő lépéssel
+          együtt. Üresen hagyva a fázis kártyái változatlanok.
+        </p>
+        <MilestonesEditor onDirtyChange={onMilestonesDirtyChange} />
       </SettingsCard>
     </div>
   );
@@ -1058,6 +1074,7 @@ type Tab =
   | "felhasznalok"
   // dirty-tracking keys only (no sidebar entry)
   | "ugyfel-allapotok"
+  | "ugyfel-lepesek"
   | "feladat-allapotok";
 
 export function SettingsModal({ onClose }: { onClose: () => void }) {
@@ -1165,7 +1182,10 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
               {tab === "cimkek" && <TagsTab onDirtyChange={(d) => setTabDirty("cimkek", d)} />}
               {tab === "linkek" && <LinksTab onDirtyChange={(d) => setTabDirty("linkek", d)} />}
               {tab === "ugyfelek" && (
-                <CustomersSettingsTab onStagesDirtyChange={(d) => setTabDirty("ugyfel-allapotok", d)} />
+                <CustomersSettingsTab
+                  onStagesDirtyChange={(d) => setTabDirty("ugyfel-allapotok", d)}
+                  onMilestonesDirtyChange={(d) => setTabDirty("ugyfel-lepesek", d)}
+                />
               )}
               {tab === "feladatok" && (
                 <TasksSettingsTab

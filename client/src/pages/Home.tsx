@@ -502,6 +502,7 @@ export default function Home() {
     customerPrimaryField: "name",
     expenseSplitEnabled: false,
     customerAssigneeEnabled: false,
+    customerMilestones: {},
     customerStages: DEFAULT_CUSTOMER_STAGES,
     taskStages: DEFAULT_TASK_STAGES,
   });

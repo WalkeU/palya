@@ -181,6 +181,16 @@ db.exec(`
     value TEXT NOT NULL
   );
 
+  -- "Lépések": a row means that milestone is ticked off for the customer.
+  -- Milestone keys come from the customerMilestones app setting.
+  CREATE TABLE IF NOT EXISTS customer_milestones (
+    customer_id INTEGER NOT NULL REFERENCES customers(id) ON DELETE CASCADE,
+    milestone_key TEXT NOT NULL,
+    done_at TEXT NOT NULL DEFAULT (datetime('now')),
+    done_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+    PRIMARY KEY (customer_id, milestone_key)
+  );
+
   CREATE INDEX IF NOT EXISTS idx_customers_stage ON customers(stage);
   CREATE INDEX IF NOT EXISTS idx_comments_customer ON comments(customer_id);
   CREATE INDEX IF NOT EXISTS idx_tasks_stage ON tasks(stage);

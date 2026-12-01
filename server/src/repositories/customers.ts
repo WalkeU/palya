@@ -23,6 +23,27 @@ export interface Customer {
   created_at: string;
   updated_at: string;
   comment_count: number;
+  /** Keys of the ticked steps ("Lépések"), across all stages. */
+  milestones_done: string[];
+}
+
+export interface CustomerMilestone {
+  milestone_key: string;
+  done_at: string;
+  done_by_nickname: string | null;
+  done_by_email: string | null;
+}
+
+type CustomerRow = Omit<Customer, "milestones_done"> & { milestones_done: string };
+
+function parseRow(row: CustomerRow): Customer {
+  let done: string[] = [];
+  try {
+    done = JSON.parse(row.milestones_done) as string[];
+  } catch {
+    done = [];
+  }
+  return { ...row, milestones_done: done };
 }
 
 export interface CustomerInput {
@@ -54,25 +75,49 @@ export interface CustomerUpdateInput {
 const SELECT_CUSTOMER = `
   SELECT c.*,
     (SELECT COUNT(*) FROM comments WHERE comments.customer_id = c.id) as comment_count,
+    (SELECT json_group_array(milestone_key) FROM customer_milestones m WHERE m.customer_id = c.id) as milestones_done,
     u.nickname as assignee_nickname, u.email as assignee_email, u.avatar as assignee_avatar
   FROM customers c
   LEFT JOIN users u ON u.id = c.assignee_id`;
 
 export const customersRepo = {
   list(): Customer[] {
-    return db
+    const rows = db
       .prepare(
         `${SELECT_CUSTOMER} ORDER BY c.stage, c.position ASC, c.id ASC`
       )
-      .all() as Customer[];
+      .all() as CustomerRow[];
+    return rows.map(parseRow);
   },
 
   findById(id: number): Customer | undefined {
+    const row = db.prepare(`${SELECT_CUSTOMER} WHERE c.id = ?`).get(id) as
+      | CustomerRow
+      | undefined;
+    return row ? parseRow(row) : undefined;
+  },
+
+  listMilestones(id: number): CustomerMilestone[] {
     return db
       .prepare(
-        `${SELECT_CUSTOMER} WHERE c.id = ?`
+        `SELECT m.milestone_key, m.done_at, u.nickname as done_by_nickname, u.email as done_by_email
+         FROM customer_milestones m LEFT JOIN users u ON u.id = m.done_by
+         WHERE m.customer_id = ?`
       )
-      .get(id) as Customer | undefined;
+      .all(id) as CustomerMilestone[];
+  },
+
+  setMilestone(id: number, key: string, done: boolean, userId: number | null) {
+    if (done) {
+      db.prepare(
+        "INSERT OR IGNORE INTO customer_milestones (customer_id, milestone_key, done_by) VALUES (?, ?, ?)"
+      ).run(id, key, userId);
+    } else {
+      db.prepare("DELETE FROM customer_milestones WHERE customer_id = ? AND milestone_key = ?").run(
+        id,
+        key
+      );
+    }
   },
 
   nextPosition(stage: Stage): number {

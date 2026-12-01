@@ -9,6 +9,7 @@ import {
   reorderSchema,
   createCommentSchema,
   nameOrBusinessRefine,
+  setMilestoneSchema,
 } from "../utils/validation";
 import { requireAuth } from "../middleware/auth";
 
@@ -90,6 +91,30 @@ customersRouter.delete("/:id", (req, res) => {
   if (!Number.isInteger(id)) return res.status(400).json({ error: "invalid_id" });
   customersRepo.remove(id);
   res.json({ ok: true });
+});
+
+customersRouter.get("/:id/milestones", (req, res) => {
+  const id = Number(req.params.id);
+  if (!Number.isInteger(id)) return res.status(400).json({ error: "invalid_id" });
+  res.json({ milestones: customersRepo.listMilestones(id) });
+});
+
+// Ticks / unticks one step; returns the refreshed customer and tick details.
+customersRouter.put("/:id/milestones/:key", (req, res) => {
+  const id = Number(req.params.id);
+  if (!Number.isInteger(id)) return res.status(400).json({ error: "invalid_id" });
+  const parsed = setMilestoneSchema.safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ error: "invalid_input" });
+  if (!stagesRepo.isCustomerMilestone(req.params.key)) {
+    return res.status(400).json({ error: "invalid_milestone" });
+  }
+  if (!customersRepo.findById(id)) return res.status(404).json({ error: "not_found" });
+  const user = (req as any).user;
+  customersRepo.setMilestone(id, req.params.key, parsed.data.done, user.id);
+  res.json({
+    customer: customersRepo.findById(id),
+    milestones: customersRepo.listMilestones(id),
+  });
 });
 
 customersRouter.get("/:id/comments", (req, res) => {

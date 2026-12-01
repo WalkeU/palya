@@ -3,6 +3,7 @@ import { CSS } from "@dnd-kit/utilities";
 import type { AppSettings, Customer } from "../types";
 import { ScaleBadge } from "./ScaleBadge";
 import { Avatar } from "./Avatar";
+import { MilestoneProgress } from "./MilestoneProgress";
 
 export function CustomerCard({
   customer,
@@ -75,6 +76,9 @@ export function CustomerCard({
       {customer.note && (
         <p className="mt-1.5 line-clamp-2 text-xs text-ink-500">{customer.note}</p>
       )}
+
+      {/* The closed tab passes hideScale; steps don't matter there either. */}
+      {!hideScale && <MilestoneProgress customer={customer} />}
 
       {!!customer.comment_count && (
         <div className="mt-2 flex items-center gap-1 text-[11px] text-ink-500">

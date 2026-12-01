@@ -38,6 +38,25 @@ export interface Customer {
   created_at: string;
   updated_at: string;
   comment_count: number;
+  /** Keys of the ticked steps ("Lépések"), across all stages. */
+  milestones_done: string[];
+}
+
+/** A per-stage step ("Lépés") customers in that stage can tick off. */
+export interface MilestoneDef {
+  key: string;
+  label: string;
+}
+
+/** Customer stage key -> its ordered steps; stages without steps are absent. */
+export type MilestoneMap = Record<string, MilestoneDef[]>;
+
+/** Who ticked a step off and when (customer detail panel). */
+export interface CustomerMilestone {
+  milestone_key: string;
+  done_at: string;
+  done_by_nickname: string | null;
+  done_by_email: string | null;
 }
 
 export interface Comment {
@@ -237,6 +256,7 @@ export interface AppSettings {
   expenseSplitEnabled: boolean;
   /** Optional per-customer "Felelős" plus a person filter on the board. */
   customerAssigneeEnabled: boolean;
+  customerMilestones: MilestoneMap;
   customerStages: StageDef[];
   taskStages: StageDef[];
 }

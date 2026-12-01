@@ -18,6 +18,7 @@ function readSettings() {
     expenseSplitEnabled: appSettingsRepo.getBool("expenseSplitEnabled", false),
     customerAssigneeEnabled: appSettingsRepo.getBool("customerAssigneeEnabled", false),
     customerStages: stagesRepo.customerStages(),
+    customerMilestones: stagesRepo.customerMilestones(),
     taskStages: stagesRepo.taskStages(),
   };
 }
@@ -48,6 +49,9 @@ settingsRouter.patch("/", (req, res) => {
   }
   if (parsed.data.customerStages !== undefined) {
     stagesRepo.setCustomerStages(parsed.data.customerStages);
+  }
+  if (parsed.data.customerMilestones !== undefined) {
+    stagesRepo.setCustomerMilestones(parsed.data.customerMilestones);
   }
   if (parsed.data.taskStages !== undefined) {
     stagesRepo.setTaskStages(parsed.data.taskStages);
