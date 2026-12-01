@@ -1,19 +1,24 @@
 import { FormEvent, useRef, useState } from "react";
-import type { Customer, Stage } from "../types";
+import type { Customer, Stage, TeamMember } from "../types";
 import { useStages } from "../utils/stages";
 import { api } from "../api/client";
 import { StagePicker } from "./StagePicker";
+import { AssigneePicker } from "./AssigneePicker";
 import { useClickOutside } from "../hooks/useClickOutside";
 import { useEscapeToClose } from "../hooks/useEscapeToClose";
 import { useUnsavedGuard } from "../hooks/useUnsavedGuard";
 
 export function NewCustomerModal({
+  members,
   onClose,
   onCreated,
 }: {
+  /** Set only while the "Felelős" setting is on; hides the picker otherwise. */
+  members?: TeamMember[];
   onClose: () => void;
   onCreated: (c: Customer) => void;
 }) {
+  const [assigneeId, setAssigneeId] = useState<string>("");
   const [name, setName] = useState("");
   const [business, setBusiness] = useState("");
   const [phone, setPhone] = useState("");
@@ -53,6 +58,7 @@ export function NewCustomerModal({
           email: email.trim() || null,
           note: note.trim() || null,
           stage,
+          ...(members ? { assignee_id: assigneeId ? Number(assigneeId) : null } : {}),
         },
       });
       onCreated(data.customer);
@@ -138,6 +144,15 @@ export function NewCustomerModal({
               className="w-full resize-none rounded-lg border border-ink-100 bg-ink-50/60 px-3.5 py-2.5 text-sm outline-none transition focus:border-brand-400 focus:bg-surface focus:ring-2 focus:ring-brand-100"
             />
           </div>
+
+          {members && (
+            <div className="mb-3.5">
+              <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-ink-500">
+                Felelős
+              </label>
+              <AssigneePicker members={members} value={assigneeId} onChange={setAssigneeId} />
+            </div>
+          )}
 
           <div className="mb-5">
             <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-ink-500">

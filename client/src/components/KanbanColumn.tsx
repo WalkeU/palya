@@ -9,6 +9,7 @@ export function KanbanColumn({
   accent,
   customers,
   primaryField,
+  showAssignee,
   onOpenCustomer,
 }: {
   stage: Stage;
@@ -16,6 +17,7 @@ export function KanbanColumn({
   accent: string;
   customers: Customer[];
   primaryField: AppSettings["customerPrimaryField"];
+  showAssignee?: boolean;
   onOpenCustomer: (c: Customer) => void;
 }) {
   const { setNodeRef, isOver } = useDroppable({ id: stage });
@@ -52,6 +54,7 @@ export function KanbanColumn({
               key={c.id}
               customer={c}
               primaryField={primaryField}
+              showAssignee={showAssignee}
               onOpen={() => onOpenCustomer(c)}
             />
           ))}

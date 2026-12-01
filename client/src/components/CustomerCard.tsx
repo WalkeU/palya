@@ -2,16 +2,19 @@ import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import type { AppSettings, Customer } from "../types";
 import { ScaleBadge } from "./ScaleBadge";
+import { Avatar } from "./Avatar";
 
 export function CustomerCard({
   customer,
   primaryField,
   hideScale,
+  showAssignee,
   onOpen,
 }: {
   customer: Customer;
   primaryField: AppSettings["customerPrimaryField"];
   hideScale?: boolean;
+  showAssignee?: boolean;
   onOpen: () => void;
 }) {
   const primary =
@@ -52,6 +55,13 @@ export function CustomerCard({
         )}
         {!hideScale && customer.stage === "discussion" && (
           <ScaleBadge value={customer.motivation} label="Motiváció" />
+        )}
+        {showAssignee && customer.assignee_id && (
+          <Avatar
+            avatar={customer.assignee_avatar}
+            name={customer.assignee_nickname || customer.assignee_email}
+            size={22}
+          />
         )}
       </div>
 

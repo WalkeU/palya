@@ -1,11 +1,12 @@
 import { FormEvent, useEffect, useRef, useState } from "react";
-import type { AppSettings, ClosedReason, Comment, Customer, Stage } from "../types";
+import type { AppSettings, ClosedReason, Comment, Customer, Stage, TeamMember } from "../types";
 import { CLOSED_REASONS } from "../types";
 import { useStages } from "../utils/stages";
 import { api } from "../api/client";
 import { StagePicker } from "./StagePicker";
 import { ScalePicker } from "./ScalePicker";
 import { CommentList } from "./CommentList";
+import { AssigneePicker } from "./AssigneePicker";
 import { useClickOutside } from "../hooks/useClickOutside";
 import { useEscapeToClose } from "../hooks/useEscapeToClose";
 import { useUnsavedGuard } from "../hooks/useUnsavedGuard";
@@ -13,12 +14,15 @@ import { useUnsavedGuard } from "../hooks/useUnsavedGuard";
 export function CustomerDetailPanel({
   customer,
   primaryField,
+  members,
   onClose,
   onUpdated,
   onDeleted,
 }: {
   customer: Customer;
   primaryField: AppSettings["customerPrimaryField"];
+  /** Set only while the "Felelős" setting is on; hides the picker otherwise. */
+  members?: TeamMember[];
   onClose: () => void;
   onUpdated: (c: Customer) => void;
   onDeleted: (id: number) => void;
@@ -34,6 +38,9 @@ export function CustomerDetailPanel({
   const [stage, setStage] = useState<Stage>(customer.stage);
   const [priority, setPriority] = useState<number | null>(customer.priority);
   const [motivation, setMotivation] = useState<number | null>(customer.motivation);
+  const [assigneeId, setAssigneeId] = useState<string>(
+    customer.assignee_id ? String(customer.assignee_id) : ""
+  );
   const [saving, setSaving] = useState(false);
   const [savedAt, setSavedAt] = useState<number | null>(null);
   const [headerError, setHeaderError] = useState<string | null>(null);
@@ -62,6 +69,7 @@ export function CustomerDetailPanel({
     setStage(customer.stage);
     setPriority(customer.priority);
     setMotivation(customer.motivation);
+    setAssigneeId(customer.assignee_id ? String(customer.assignee_id) : "");
   }, [customer.id]);
 
   useEffect(() => {
@@ -243,6 +251,22 @@ export function CustomerDetailPanel({
               idleBackground="surface"
             />
           </section>
+
+          {members && (
+            <section className="mb-5">
+              <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-ink-500">
+                Felelős
+              </label>
+              <AssigneePicker
+                members={members}
+                value={assigneeId}
+                onChange={(v) => {
+                  setAssigneeId(v);
+                  persist({ assignee_id: v ? Number(v) : null });
+                }}
+              />
+            </section>
+          )}
 
           {stage === "potential" && (
             <section className="mb-5">

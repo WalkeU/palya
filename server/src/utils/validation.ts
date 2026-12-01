@@ -46,6 +46,7 @@ export const createCustomerSchema = z
     stage: stageEnum.default("potential"),
     priority: scaleValue,
     motivation: scaleValue,
+    assignee_id: z.number().int().nullable().optional(),
   })
   .refine(nameOrBusinessRefine, nameOrBusinessMessage);
 
@@ -59,6 +60,7 @@ export const updateCustomerSchema = z.object({
   priority: scaleValue,
   motivation: scaleValue,
   closed_reason: closedReasonEnum,
+  assignee_id: z.number().int().nullable().optional(),
 });
 
 export { nameOrBusinessRefine };
@@ -329,6 +331,7 @@ export const updateAppSettingsSchema = z.object({
   autoCloseDays: z.number().int().min(1).max(365).optional(),
   customerPrimaryField: z.enum(["name", "business"]).optional(),
   expenseSplitEnabled: z.boolean().optional(),
+  customerAssigneeEnabled: z.boolean().optional(),
   customerStages: stageListSchema(1).optional(),
   taskStages: stageListSchema(1)
     .refine((l) => l.some((s) => s.key === "done"), {

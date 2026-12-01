@@ -2,6 +2,7 @@ import { Router } from "express";
 import { customersRepo } from "../repositories/customers";
 import { stagesRepo } from "../repositories/stages";
 import { commentsRepo } from "../repositories/comments";
+import { usersRepo } from "../repositories/users";
 import {
   createCustomerSchema,
   updateCustomerSchema,
@@ -14,6 +15,11 @@ import { requireAuth } from "../middleware/auth";
 export const customersRouter = Router();
 
 customersRouter.use(requireAuth);
+
+// A dangling id would trip the users FK with a 500, so reject it up front.
+function unknownAssignee(assigneeId: number | null | undefined): boolean {
+  return assigneeId != null && !usersRepo.findById(assigneeId);
+}
 
 customersRouter.get("/", (_req, res) => {
   const customers = customersRepo.list();
@@ -29,6 +35,9 @@ customersRouter.post("/", (req, res) => {
   }
   if (!stagesRepo.isCustomerStage(parsed.data.stage)) {
     return res.status(400).json({ error: "invalid_stage" });
+  }
+  if (unknownAssignee(parsed.data.assignee_id)) {
+    return res.status(400).json({ error: "invalid_assignee" });
   }
   const user = (req as any).user;
   const customer = customersRepo.create(parsed.data, user.id);
@@ -58,6 +67,9 @@ customersRouter.patch("/:id", (req, res) => {
   }
   if (parsed.data.stage !== undefined && !stagesRepo.isCustomerStage(parsed.data.stage)) {
     return res.status(400).json({ error: "invalid_stage" });
+  }
+  if (unknownAssignee(parsed.data.assignee_id)) {
+    return res.status(400).json({ error: "invalid_assignee" });
   }
   const existing = customersRepo.findById(id);
   if (!existing) return res.status(404).json({ error: "not_found" });

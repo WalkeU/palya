@@ -368,3 +368,13 @@ for (const table of ["customers", "tasks"] as const) {
     db.pragma("foreign_keys = ON");
   }
 }
+
+// Migration: optional customer owner ("Felelős"), surfaced only while the
+// `customerAssigneeEnabled` app setting is on. Added last so the table
+// rebuilds above (explicit column lists) never run on a table that has it.
+const customerAssigneeColumns = db.prepare("PRAGMA table_info(customers)").all() as ColumnInfo[];
+if (!customerAssigneeColumns.some((c) => c.name === "assignee_id")) {
+  db.exec(
+    "ALTER TABLE customers ADD COLUMN assignee_id INTEGER REFERENCES users(id) ON DELETE SET NULL"
+  );
+}

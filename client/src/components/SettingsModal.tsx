@@ -475,6 +475,7 @@ function LinksTab({ onDirtyChange }: { onDirtyChange: (dirty: boolean) => void }
     autoCloseDays: 30,
     customerPrimaryField: "name",
     expenseSplitEnabled: false,
+    customerAssigneeEnabled: false,
     customerStages: DEFAULT_CUSTOMER_STAGES,
     taskStages: DEFAULT_TASK_STAGES,
   });
@@ -769,15 +770,35 @@ function LinksTab({ onDirtyChange }: { onDirtyChange: (dirty: boolean) => void }
 function CustomersSettingsTab({ onStagesDirtyChange }: { onStagesDirtyChange: (dirty: boolean) => void }) {
   const { showToast } = useToast();
   const [primaryField, setPrimaryField] = useState<AppSettings["customerPrimaryField"]>("name");
+  const [assigneeEnabled, setAssigneeEnabled] = useState(false);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
     api<AppSettings>("/api/settings").then((d) => {
       setPrimaryField(d.customerPrimaryField);
+      setAssigneeEnabled(d.customerAssigneeEnabled);
       setLoading(false);
     });
   }, []);
+
+  async function handleAssigneeToggle() {
+    setSaving(true);
+    try {
+      const next = await api<AppSettings>("/api/settings", {
+        method: "PATCH",
+        body: { customerAssigneeEnabled: !assigneeEnabled },
+      });
+      setAssigneeEnabled(next.customerAssigneeEnabled);
+      showToast(
+        next.customerAssigneeEnabled ? "Ügyfél felelős bekapcsolva" : "Ügyfél felelős kikapcsolva"
+      );
+    } catch {
+      showToast("Nem sikerült módosítani a beállítást.", "error");
+    } finally {
+      setSaving(false);
+    }
+  }
 
   async function handleSelect(field: AppSettings["customerPrimaryField"]) {
     if (field === primaryField) return;
@@ -821,6 +842,31 @@ function CustomersSettingsTab({ onStagesDirtyChange }: { onStagesDirtyChange: (d
               {f === "name" ? "Név" : "Üzlet neve"}
             </button>
           ))}
+        </div>
+      </SettingsCard>
+      <SettingsCard title="Felelős">
+        <div className="flex items-center justify-between gap-4">
+          <p className="max-w-sm text-sm text-ink-500">
+            Az ügyfelekhez felelős rendelhető, aki a kártyán is látszik, a táblán pedig
+            ember szerint szűrhetsz, ki kivel foglalkozik. Kikapcsolva a már beállított
+            felelősök megmaradnak, csak nem látszanak.
+          </p>
+          <button
+            type="button"
+            onClick={handleAssigneeToggle}
+            disabled={saving || loading}
+            aria-pressed={assigneeEnabled}
+            aria-label="Ügyfél felelős"
+            className="relative h-7 w-12 shrink-0 rounded-full transition disabled:opacity-60"
+            style={{
+              backgroundColor: assigneeEnabled ? "rgb(var(--night))" : "rgb(var(--ink-100))",
+            }}
+          >
+            <span
+              className="absolute top-1 h-5 w-5 rounded-full bg-white shadow transition-all"
+              style={{ left: assigneeEnabled ? "26px" : "4px" }}
+            />
+          </button>
         </div>
       </SettingsCard>
       <SettingsCard title="Fázisok">

@@ -501,6 +501,7 @@ export default function Home() {
     autoCloseDays: 30,
     customerPrimaryField: "name",
     expenseSplitEnabled: false,
+    customerAssigneeEnabled: false,
     customerStages: DEFAULT_CUSTOMER_STAGES,
     taskStages: DEFAULT_TASK_STAGES,
   });

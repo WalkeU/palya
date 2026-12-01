@@ -29,6 +29,11 @@ export interface Customer {
   motivation: number | null;
   position: number;
   closed_reason: ClosedReason | null;
+  /** "Felelős": only shown while `customerAssigneeEnabled` is on. */
+  assignee_id: number | null;
+  assignee_nickname: string | null;
+  assignee_email: string | null;
+  assignee_avatar: string | null;
   created_by: number | null;
   created_at: string;
   updated_at: string;
@@ -230,6 +235,8 @@ export interface AppSettings {
   customerPrimaryField: CustomerPrimaryField;
   /** "Költségmegosztás": split unsettled expenses and show who owes whom. */
   expenseSplitEnabled: boolean;
+  /** Optional per-customer "Felelős" plus a person filter on the board. */
+  customerAssigneeEnabled: boolean;
   customerStages: StageDef[];
   taskStages: StageDef[];
 }

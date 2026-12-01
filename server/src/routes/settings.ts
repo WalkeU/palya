@@ -16,6 +16,7 @@ function readSettings() {
       (appSettingsRepo.get("customerPrimaryField") as "name" | "business" | undefined) ||
       "name",
     expenseSplitEnabled: appSettingsRepo.getBool("expenseSplitEnabled", false),
+    customerAssigneeEnabled: appSettingsRepo.getBool("customerAssigneeEnabled", false),
     customerStages: stagesRepo.customerStages(),
     taskStages: stagesRepo.taskStages(),
   };
@@ -41,6 +42,9 @@ settingsRouter.patch("/", (req, res) => {
   }
   if (parsed.data.expenseSplitEnabled !== undefined) {
     appSettingsRepo.setBool("expenseSplitEnabled", parsed.data.expenseSplitEnabled);
+  }
+  if (parsed.data.customerAssigneeEnabled !== undefined) {
+    appSettingsRepo.setBool("customerAssigneeEnabled", parsed.data.customerAssigneeEnabled);
   }
   if (parsed.data.customerStages !== undefined) {
     stagesRepo.setCustomerStages(parsed.data.customerStages);

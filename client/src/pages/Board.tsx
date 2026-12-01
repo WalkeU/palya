@@ -14,7 +14,7 @@ import {
   arrayMove,
   verticalListSortingStrategy,
 } from "@dnd-kit/sortable";
-import type { AppSettings, ClosedReason, Customer, Stage } from "../types";
+import type { AppSettings, ClosedReason, Customer, Stage, TeamMember } from "../types";
 import { CLOSED_REASONS } from "../types";
 import { useStages } from "../utils/stages";
 import { api } from "../api/client";
@@ -23,6 +23,7 @@ import { KanbanColumn } from "../components/KanbanColumn";
 import { CustomerCard } from "../components/CustomerCard";
 import { CustomerDetailPanel } from "../components/CustomerDetailPanel";
 import { NewCustomerModal } from "../components/NewCustomerModal";
+import { PeopleFilterBar, type PersonFilter } from "../components/PeopleFilterBar";
 
 type Tab = "board" | "closed";
 
@@ -37,6 +38,10 @@ export default function Board() {
   const [creating, setCreating] = useState(false);
   const [primaryField, setPrimaryField] = useState<AppSettings["customerPrimaryField"]>("name");
   const [closedReasonFilter, setClosedReasonFilter] = useState<ClosedReason | null>(null);
+  // Optional "Felelős" feature (Beállítások > Ügyfelek), off by default.
+  const [assigneeEnabled, setAssigneeEnabled] = useState(false);
+  const [members, setMembers] = useState<TeamMember[]>([]);
+  const [selectedPersonId, setSelectedPersonId] = useState<PersonFilter>(null);
 
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 5 } })
@@ -46,20 +51,36 @@ export default function Board() {
     Promise.all([
       api<{ customers: Customer[] }>("/api/customers"),
       api<AppSettings>("/api/settings"),
-    ]).then(([customerData, settingsData]) => {
+      api<{ members: TeamMember[] }>("/api/members"),
+    ]).then(([customerData, settingsData, memberData]) => {
       setCustomers(customerData.customers);
       setPrimaryField(settingsData.customerPrimaryField);
+      setAssigneeEnabled(settingsData.customerAssigneeEnabled);
+      setMembers(memberData.members);
       setLoading(false);
     });
   }, []);
 
+  // The person filter only narrows what is shown; drag-and-drop still
+  // reorders against the full `customers` list.
+  const personFilter: PersonFilter = assigneeEnabled ? selectedPersonId : null;
+  const matchesPerson = (c: Customer) =>
+    personFilter === null
+      ? true
+      : personFilter === "unassigned"
+      ? !c.assignee_id
+      : c.assignee_id === personFilter;
+
   const activeCustomers = useMemo(
-    () => customers.filter((c) => !c.closed_reason),
-    [customers]
+    () => customers.filter((c) => !c.closed_reason && matchesPerson(c)),
+    [customers, personFilter] // eslint-disable-line react-hooks/exhaustive-deps
   );
   const closedCustomers = useMemo(
-    () => customers.filter((c) => c.closed_reason).sort((a, b) => b.id - a.id),
-    [customers]
+    () =>
+      customers
+        .filter((c) => c.closed_reason && matchesPerson(c))
+        .sort((a, b) => b.id - a.id),
+    [customers, personFilter] // eslint-disable-line react-hooks/exhaustive-deps
   );
   const visibleClosedCustomers = useMemo(
     () =>
@@ -173,6 +194,18 @@ export default function Board() {
         </div>
       </div>
 
+      {assigneeEnabled && (
+        <div className="border-b border-ink-100 bg-ink-50/60 px-3 py-3 sm:px-6">
+          <div className="mx-auto flex max-w-[1400px] flex-wrap items-center gap-x-5 gap-y-2">
+            <PeopleFilterBar
+              members={members}
+              selectedId={selectedPersonId}
+              onSelect={setSelectedPersonId}
+            />
+          </div>
+        </div>
+      )}
+
       <main className="flex-1 overflow-x-auto overflow-y-auto px-3 py-4 sm:px-6 sm:py-5">
         {loading ? (
           <div className="flex h-full items-center justify-center text-sm text-ink-500">
@@ -239,6 +272,7 @@ export default function Board() {
                           customer={c}
                           primaryField={primaryField}
                           hideScale
+                          showAssignee={assigneeEnabled}
                           onOpen={() => setSelected(c)}
                         />
                       </div>
@@ -265,6 +299,7 @@ export default function Board() {
                   accent={col.accent}
                   customers={col.items}
                   primaryField={primaryField}
+                  showAssignee={assigneeEnabled}
                   onOpenCustomer={setSelected}
                 />
               ))}
@@ -275,6 +310,7 @@ export default function Board() {
                   <CustomerCard
                     customer={activeCustomer}
                     primaryField={primaryField}
+                    showAssignee={assigneeEnabled}
                     onOpen={() => {}}
                   />
                 </div>
@@ -288,6 +324,7 @@ export default function Board() {
         <CustomerDetailPanel
           customer={selected}
           primaryField={primaryField}
+          members={assigneeEnabled ? members : undefined}
           onClose={() => setSelected(null)}
           onUpdated={handleUpdated}
           onDeleted={handleDeleted}
@@ -296,6 +333,7 @@ export default function Board() {
 
       {creating && (
         <NewCustomerModal
+          members={assigneeEnabled ? members : undefined}
           onClose={() => setCreating(false)}
           onCreated={(c) => {
             setCustomers((prev) => [...prev, c]);
