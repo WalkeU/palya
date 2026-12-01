@@ -5,6 +5,7 @@ import { api } from "../api/client";
 import { StagePicker } from "./StagePicker";
 import { useClickOutside } from "../hooks/useClickOutside";
 import { useEscapeToClose } from "../hooks/useEscapeToClose";
+import { useUnsavedGuard } from "../hooks/useUnsavedGuard";
 
 export function NewCustomerModal({
   onClose,
@@ -13,19 +14,25 @@ export function NewCustomerModal({
   onClose: () => void;
   onCreated: (c: Customer) => void;
 }) {
-  useEscapeToClose(onClose);
-  const formRef = useRef<HTMLFormElement>(null);
-  useClickOutside(formRef, onClose);
   const [name, setName] = useState("");
   const [business, setBusiness] = useState("");
   const [phone, setPhone] = useState("");
   const [email, setEmail] = useState("");
   const [note, setNote] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+  // An accidental outside click / Escape must not throw away typed text.
+  const { guard, confirming, dialog: unsavedDialog } = useUnsavedGuard(
+    !submitting &&
+      [name, business, phone, email, note].some((v) => v.trim() !== "")
+  );
+  const requestClose = () => guard(onClose);
+  useEscapeToClose(confirming ? () => {} : requestClose);
+  const formRef = useRef<HTMLFormElement>(null);
+  useClickOutside(formRef, requestClose);
   const { customerStages: STAGES } = useStages();
   const [pickedStage, setStage] = useState<Stage | null>(null);
   // Until one is picked, new customers land in the first column.
   const stage: Stage = pickedStage ?? STAGES[0]?.key ?? "potential";
-  const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   async function handleSubmit(e: FormEvent) {
@@ -153,7 +160,7 @@ export function NewCustomerModal({
           <div className="flex justify-end gap-2">
             <button
               type="button"
-              onClick={onClose}
+              onClick={requestClose}
               className="rounded-lg px-3.5 py-2 text-sm font-medium text-ink-500 transition hover:text-ink-900"
             >
               Mégse
@@ -168,6 +175,7 @@ export function NewCustomerModal({
           </div>
         </form>
       </div>
+      {unsavedDialog}
     </>
   );
 }
