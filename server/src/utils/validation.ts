@@ -46,6 +46,7 @@ export const createCustomerSchema = z
     stage: stageEnum.default("potential"),
     priority: scaleValue,
     motivation: scaleValue,
+    assignee_id: z.number().int().nullable().optional(),
   })
   .refine(nameOrBusinessRefine, nameOrBusinessMessage);
 
@@ -59,6 +60,7 @@ export const updateCustomerSchema = z.object({
   priority: scaleValue,
   motivation: scaleValue,
   closed_reason: closedReasonEnum,
+  assignee_id: z.number().int().nullable().optional(),
 });
 
 export { nameOrBusinessRefine };
@@ -324,12 +326,37 @@ function stageListSchema(min: number) {
     );
 }
 
+// Customer stage key -> ordered steps ("Lépések"); keys unique across stages.
+const milestoneMapSchema = z
+  .record(
+    z.string().min(1).max(40),
+    z
+      .array(
+        z.object({
+          key: z.string().min(1).max(40).optional(),
+          label: z.string().trim().min(1).max(40),
+        })
+      )
+      .max(10)
+  )
+  .refine(
+    (m) => {
+      const keys = Object.values(m).flatMap((l) => l.map((s) => s.key).filter(Boolean));
+      return new Set(keys).size === keys.length;
+    },
+    { message: "Duplikált lépés kulcs" }
+  );
+
+export const setMilestoneSchema = z.object({ done: z.boolean() });
+
 export const updateAppSettingsSchema = z.object({
   linksEnabled: z.boolean().optional(),
   autoCloseDays: z.number().int().min(1).max(365).optional(),
   customerPrimaryField: z.enum(["name", "business"]).optional(),
   expenseSplitEnabled: z.boolean().optional(),
+  customerAssigneeEnabled: z.boolean().optional(),
   customerStages: stageListSchema(1).optional(),
+  customerMilestones: milestoneMapSchema.optional(),
   taskStages: stageListSchema(1)
     .refine((l) => l.some((s) => s.key === "done"), {
       message: "A Done állapot nem törölhető",

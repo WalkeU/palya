@@ -1,11 +1,28 @@
 import { FormEvent, useEffect, useRef, useState } from "react";
-import type { AppSettings, ClosedReason, Comment, Customer, Stage } from "../types";
+import type {
+  AppSettings,
+  ClosedReason,
+  Comment,
+  Customer,
+  CustomerMilestone,
+  Stage,
+  TeamMember,
+} from "../types";
 import { CLOSED_REASONS } from "../types";
 import { useStages } from "../utils/stages";
 import { api } from "../api/client";
 import { StagePicker } from "./StagePicker";
 import { ScalePicker } from "./ScalePicker";
 import { CommentList } from "./CommentList";
+import { AssigneePicker } from "./AssigneePicker";
+import { useToast } from "../context/ToastContext";
+
+function formatShortDate(sqlDateTime: string): string {
+  return new Date(sqlDateTime.replace(" ", "T") + "Z").toLocaleDateString("hu-HU", {
+    month: "short",
+    day: "numeric",
+  });
+}
 import { useClickOutside } from "../hooks/useClickOutside";
 import { useEscapeToClose } from "../hooks/useEscapeToClose";
 import { useUnsavedGuard } from "../hooks/useUnsavedGuard";
@@ -13,17 +30,23 @@ import { useUnsavedGuard } from "../hooks/useUnsavedGuard";
 export function CustomerDetailPanel({
   customer,
   primaryField,
+  members,
   onClose,
   onUpdated,
   onDeleted,
 }: {
   customer: Customer;
   primaryField: AppSettings["customerPrimaryField"];
+  /** Set only while the "Felelős" setting is on; hides the picker otherwise. */
+  members?: TeamMember[];
   onClose: () => void;
   onUpdated: (c: Customer) => void;
   onDeleted: (id: number) => void;
 }) {
-  const { customerStages: STAGES } = useStages();
+  const { customerStages: STAGES, customerMilestones } = useStages();
+  const { showToast } = useToast();
+  const [milestonesDone, setMilestonesDone] = useState<string[]>(customer.milestones_done);
+  const [milestoneInfo, setMilestoneInfo] = useState<CustomerMilestone[]>([]);
   const [form, setForm] = useState({
     name: customer.name || "",
     business: customer.business || "",
@@ -34,6 +57,9 @@ export function CustomerDetailPanel({
   const [stage, setStage] = useState<Stage>(customer.stage);
   const [priority, setPriority] = useState<number | null>(customer.priority);
   const [motivation, setMotivation] = useState<number | null>(customer.motivation);
+  const [assigneeId, setAssigneeId] = useState<string>(
+    customer.assignee_id ? String(customer.assignee_id) : ""
+  );
   const [saving, setSaving] = useState(false);
   const [savedAt, setSavedAt] = useState<number | null>(null);
   const [headerError, setHeaderError] = useState<string | null>(null);
@@ -62,7 +88,43 @@ export function CustomerDetailPanel({
     setStage(customer.stage);
     setPriority(customer.priority);
     setMotivation(customer.motivation);
+    setAssigneeId(customer.assignee_id ? String(customer.assignee_id) : "");
+    setMilestonesDone(customer.milestones_done);
   }, [customer.id]);
+
+  useEffect(() => {
+    api<{ milestones: CustomerMilestone[] }>(`/api/customers/${customer.id}/milestones`)
+      .then((d) => setMilestoneInfo(d.milestones))
+      .catch(() => {});
+  }, [customer.id]);
+
+  // Optimistic tick; rolled back if the server says no.
+  async function toggleMilestone(key: string) {
+    const wasDone = milestonesDone.includes(key);
+    const prev = milestonesDone;
+    setMilestonesDone(wasDone ? prev.filter((k) => k !== key) : [...prev, key]);
+    try {
+      const data = await api<{ customer: Customer; milestones: CustomerMilestone[] }>(
+        `/api/customers/${customer.id}/milestones/${encodeURIComponent(key)}`,
+        { method: "PUT", body: { done: !wasDone } }
+      );
+      setMilestonesDone(data.customer.milestones_done);
+      setMilestoneInfo(data.milestones);
+      onUpdated(data.customer);
+    } catch {
+      setMilestonesDone(prev);
+      showToast("Nem sikerült menteni a lépést.", "error");
+    }
+  }
+
+  const stageSteps = customerMilestones[stage] ?? [];
+  const stageAccent = STAGES.find((s) => s.key === stage)?.accent ?? "#3a8a74";
+  const doneSet = new Set(milestonesDone);
+  const stageDoneCount = stageSteps.filter((m) => doneSet.has(m.key)).length;
+  const otherStagesDone = Object.entries(customerMilestones)
+    .filter(([k]) => k !== stage)
+    .flatMap(([, l]) => l)
+    .filter((m) => doneSet.has(m.key)).length;
 
   useEffect(() => {
     api<{ comments: Comment[] }>(`/api/customers/${customer.id}/comments`).then((d) =>
@@ -243,6 +305,86 @@ export function CustomerDetailPanel({
               idleBackground="surface"
             />
           </section>
+
+          {stageSteps.length > 0 && (
+            <section className="mb-5">
+              <div className="mb-1.5 flex items-center justify-between">
+                <span className="text-xs font-semibold uppercase tracking-wide text-ink-500">
+                  Lépések
+                </span>
+                <span className="text-xs font-medium tabular-nums text-ink-500">
+                  {stageDoneCount}/{stageSteps.length}
+                </span>
+              </div>
+              <div className="divide-y divide-ink-100 overflow-hidden rounded-lg border border-ink-100 bg-surface">
+                {stageSteps.map((m) => {
+                  const isDone = doneSet.has(m.key);
+                  const info = milestoneInfo.find((x) => x.milestone_key === m.key);
+                  return (
+                    <button
+                      key={m.key}
+                      type="button"
+                      role="checkbox"
+                      aria-checked={isDone}
+                      onClick={() => toggleMilestone(m.key)}
+                      className="flex w-full items-center gap-2.5 px-3 py-2.5 text-left text-sm outline-none transition hover:bg-ink-50 focus-visible:bg-ink-50"
+                    >
+                      <span
+                        className="flex h-4 w-4 shrink-0 items-center justify-center rounded border transition"
+                        style={{
+                          borderColor: isDone ? stageAccent : "rgb(var(--ink-300))",
+                          backgroundColor: isDone ? stageAccent : "transparent",
+                        }}
+                      >
+                        {isDone && (
+                          <svg width="11" height="11" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                            <path
+                              d="M5 12l5 5L20 7"
+                              stroke="white"
+                              strokeWidth="3"
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                            />
+                          </svg>
+                        )}
+                      </span>
+                      <span className={`min-w-0 flex-1 truncate ${isDone ? "text-ink-500" : "text-ink-900"}`}>
+                        {m.label}
+                      </span>
+                      {isDone && info && (
+                        <span className="shrink-0 text-[11px] text-ink-500">
+                          {(info.done_by_nickname || info.done_by_email || "Ismeretlen") +
+                            " · " +
+                            formatShortDate(info.done_at)}
+                        </span>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+              {otherStagesDone > 0 && (
+                <p className="mt-1.5 text-[11px] text-ink-500">
+                  Más fázisokból: {otherStagesDone} lépés kész
+                </p>
+              )}
+            </section>
+          )}
+
+          {members && (
+            <section className="mb-5">
+              <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-ink-500">
+                Felelős
+              </label>
+              <AssigneePicker
+                members={members}
+                value={assigneeId}
+                onChange={(v) => {
+                  setAssigneeId(v);
+                  persist({ assignee_id: v ? Number(v) : null });
+                }}
+              />
+            </section>
+          )}
 
           {stage === "potential" && (
             <section className="mb-5">

@@ -15,10 +15,35 @@ export interface Customer {
   motivation: number | null;
   position: number;
   closed_reason: ClosedReason | null;
+  assignee_id: number | null;
+  assignee_nickname: string | null;
+  assignee_email: string | null;
+  assignee_avatar: string | null;
   created_by: number | null;
   created_at: string;
   updated_at: string;
   comment_count: number;
+  /** Keys of the ticked steps ("Lépések"), across all stages. */
+  milestones_done: string[];
+}
+
+export interface CustomerMilestone {
+  milestone_key: string;
+  done_at: string;
+  done_by_nickname: string | null;
+  done_by_email: string | null;
+}
+
+type CustomerRow = Omit<Customer, "milestones_done"> & { milestones_done: string };
+
+function parseRow(row: CustomerRow): Customer {
+  let done: string[] = [];
+  try {
+    done = JSON.parse(row.milestones_done) as string[];
+  } catch {
+    done = [];
+  }
+  return { ...row, milestones_done: done };
 }
 
 export interface CustomerInput {
@@ -30,6 +55,7 @@ export interface CustomerInput {
   stage: Stage;
   priority?: number | null;
   motivation?: number | null;
+  assignee_id?: number | null;
 }
 
 export interface CustomerUpdateInput {
@@ -43,25 +69,55 @@ export interface CustomerUpdateInput {
   motivation?: number | null;
   position?: number;
   closed_reason?: ClosedReason | null;
+  assignee_id?: number | null;
 }
+
+const SELECT_CUSTOMER = `
+  SELECT c.*,
+    (SELECT COUNT(*) FROM comments WHERE comments.customer_id = c.id) as comment_count,
+    (SELECT json_group_array(milestone_key) FROM customer_milestones m WHERE m.customer_id = c.id) as milestones_done,
+    u.nickname as assignee_nickname, u.email as assignee_email, u.avatar as assignee_avatar
+  FROM customers c
+  LEFT JOIN users u ON u.id = c.assignee_id`;
 
 export const customersRepo = {
   list(): Customer[] {
-    return db
+    const rows = db
       .prepare(
-        `SELECT c.*, (SELECT COUNT(*) FROM comments WHERE comments.customer_id = c.id) as comment_count
-         FROM customers c ORDER BY c.stage, c.position ASC, c.id ASC`
+        `${SELECT_CUSTOMER} ORDER BY c.stage, c.position ASC, c.id ASC`
       )
-      .all() as Customer[];
+      .all() as CustomerRow[];
+    return rows.map(parseRow);
   },
 
   findById(id: number): Customer | undefined {
+    const row = db.prepare(`${SELECT_CUSTOMER} WHERE c.id = ?`).get(id) as
+      | CustomerRow
+      | undefined;
+    return row ? parseRow(row) : undefined;
+  },
+
+  listMilestones(id: number): CustomerMilestone[] {
     return db
       .prepare(
-        `SELECT c.*, (SELECT COUNT(*) FROM comments WHERE comments.customer_id = c.id) as comment_count
-         FROM customers c WHERE c.id = ?`
+        `SELECT m.milestone_key, m.done_at, u.nickname as done_by_nickname, u.email as done_by_email
+         FROM customer_milestones m LEFT JOIN users u ON u.id = m.done_by
+         WHERE m.customer_id = ?`
       )
-      .get(id) as Customer | undefined;
+      .all(id) as CustomerMilestone[];
+  },
+
+  setMilestone(id: number, key: string, done: boolean, userId: number | null) {
+    if (done) {
+      db.prepare(
+        "INSERT OR IGNORE INTO customer_milestones (customer_id, milestone_key, done_by) VALUES (?, ?, ?)"
+      ).run(id, key, userId);
+    } else {
+      db.prepare("DELETE FROM customer_milestones WHERE customer_id = ? AND milestone_key = ?").run(
+        id,
+        key
+      );
+    }
   },
 
   nextPosition(stage: Stage): number {
@@ -77,8 +133,8 @@ export const customersRepo = {
     const position = this.nextPosition(input.stage);
     const info = db
       .prepare(
-        `INSERT INTO customers (name, business, phone, email, note, stage, priority, motivation, position, created_by)
-         VALUES (@name, @business, @phone, @email, @note, @stage, @priority, @motivation, @position, @createdBy)`
+        `INSERT INTO customers (name, business, phone, email, note, stage, priority, motivation, position, assignee_id, created_by)
+         VALUES (@name, @business, @phone, @email, @note, @stage, @priority, @motivation, @position, @assigneeId, @createdBy)`
       )
       .run({
         name: input.name ?? null,
@@ -90,6 +146,7 @@ export const customersRepo = {
         priority: input.priority ?? null,
         motivation: input.motivation ?? null,
         position,
+        assigneeId: input.assignee_id ?? null,
         createdBy,
       });
     return this.findById(info.lastInsertRowid as number)!;
@@ -117,13 +174,16 @@ export const customersRepo = {
         input.closed_reason !== undefined
           ? input.closed_reason
           : existing.closed_reason,
+      assignee_id:
+        input.assignee_id !== undefined ? input.assignee_id : existing.assignee_id,
     };
 
     db.prepare(
       `UPDATE customers SET
         name = @name, business = @business, phone = @phone, email = @email, note = @note,
         stage = @stage, priority = @priority, motivation = @motivation,
-        position = @position, closed_reason = @closed_reason, updated_at = datetime('now')
+        position = @position, closed_reason = @closed_reason,
+        assignee_id = @assignee_id, updated_at = datetime('now')
        WHERE id = @id`
     ).run({ ...merged, id });
 

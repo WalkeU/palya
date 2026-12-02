@@ -2,16 +2,20 @@ import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import type { AppSettings, Customer } from "../types";
 import { ScaleBadge } from "./ScaleBadge";
+import { Avatar } from "./Avatar";
+import { MilestoneProgress } from "./MilestoneProgress";
 
 export function CustomerCard({
   customer,
   primaryField,
   hideScale,
+  showAssignee,
   onOpen,
 }: {
   customer: Customer;
   primaryField: AppSettings["customerPrimaryField"];
   hideScale?: boolean;
+  showAssignee?: boolean;
   onOpen: () => void;
 }) {
   const primary =
@@ -53,6 +57,13 @@ export function CustomerCard({
         {!hideScale && customer.stage === "discussion" && (
           <ScaleBadge value={customer.motivation} label="Motiváció" />
         )}
+        {showAssignee && customer.assignee_id && (
+          <Avatar
+            avatar={customer.assignee_avatar}
+            name={customer.assignee_nickname || customer.assignee_email}
+            size={22}
+          />
+        )}
       </div>
 
       {(customer.phone || customer.email) && (
@@ -65,6 +76,9 @@ export function CustomerCard({
       {customer.note && (
         <p className="mt-1.5 line-clamp-2 text-xs text-ink-500">{customer.note}</p>
       )}
+
+      {/* The closed tab passes hideScale; steps don't matter there either. */}
+      {!hideScale && <MilestoneProgress customer={customer} />}
 
       {!!customer.comment_count && (
         <div className="mt-2 flex items-center gap-1 text-[11px] text-ink-500">

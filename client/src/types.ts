@@ -29,10 +29,34 @@ export interface Customer {
   motivation: number | null;
   position: number;
   closed_reason: ClosedReason | null;
+  /** "Felelős": only shown while `customerAssigneeEnabled` is on. */
+  assignee_id: number | null;
+  assignee_nickname: string | null;
+  assignee_email: string | null;
+  assignee_avatar: string | null;
   created_by: number | null;
   created_at: string;
   updated_at: string;
   comment_count: number;
+  /** Keys of the ticked steps ("Lépések"), across all stages. */
+  milestones_done: string[];
+}
+
+/** A per-stage step ("Lépés") customers in that stage can tick off. */
+export interface MilestoneDef {
+  key: string;
+  label: string;
+}
+
+/** Customer stage key -> its ordered steps; stages without steps are absent. */
+export type MilestoneMap = Record<string, MilestoneDef[]>;
+
+/** Who ticked a step off and when (customer detail panel). */
+export interface CustomerMilestone {
+  milestone_key: string;
+  done_at: string;
+  done_by_nickname: string | null;
+  done_by_email: string | null;
 }
 
 export interface Comment {
@@ -230,6 +254,9 @@ export interface AppSettings {
   customerPrimaryField: CustomerPrimaryField;
   /** "Költségmegosztás": split unsettled expenses and show who owes whom. */
   expenseSplitEnabled: boolean;
+  /** Optional per-customer "Felelős" plus a person filter on the board. */
+  customerAssigneeEnabled: boolean;
+  customerMilestones: MilestoneMap;
   customerStages: StageDef[];
   taskStages: StageDef[];
 }

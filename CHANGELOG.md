@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## v1.2.14 - 2026-12-02
+- Customer stages can have their own steps (Lépések, Beállítások > Ügyfelek): tick them off in the customer panel (with who and when), the board card shows a segmented progress bar and the next open step
+- Optional customer owner (Felelős), off by default (Beállítások > Ügyfelek): pick a team member by typing their name in the new customer window and the customer panel, the owner's avatar shows on the card, and the board gets a person filter
+- The new customer window now asks before discarding typed text when closed by an outside click, Escape or Mégse
+- Added a GET /healthz endpoint ({ ok, name, version }, 503 if the database is unreachable) outside session/CSRF/rate limiting, plus a Docker HEALTHCHECK on it
+
 ## v1.2.13 - 2026-11-30
 - The new task window now asks before discarding typed text (title or description) when closed by an outside click, Escape or Mégse
 

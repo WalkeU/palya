@@ -21,6 +21,7 @@ import { expensesRouter } from "./routes/expenses";
 import { inventoryRouter } from "./routes/inventory";
 import { settingsRouter } from "./routes/settings";
 import { versionRouter } from "./routes/version";
+import { healthzRouter } from "./routes/healthz";
 import { changelogRouter } from "./routes/changelog";
 import { tasksRepo } from "./repositories/tasks";
 import { appSettingsRepo } from "./repositories/appSettings";
@@ -70,6 +71,9 @@ app.use(
     },
   })
 );
+
+// Before session/CSRF/rate limiting: monitor pings must stay stateless.
+app.use("/healthz", healthzRouter);
 
 app.use(express.json({ limit: "1mb" }));
 

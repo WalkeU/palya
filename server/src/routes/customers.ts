@@ -2,18 +2,25 @@ import { Router } from "express";
 import { customersRepo } from "../repositories/customers";
 import { stagesRepo } from "../repositories/stages";
 import { commentsRepo } from "../repositories/comments";
+import { usersRepo } from "../repositories/users";
 import {
   createCustomerSchema,
   updateCustomerSchema,
   reorderSchema,
   createCommentSchema,
   nameOrBusinessRefine,
+  setMilestoneSchema,
 } from "../utils/validation";
 import { requireAuth } from "../middleware/auth";
 
 export const customersRouter = Router();
 
 customersRouter.use(requireAuth);
+
+// A dangling id would trip the users FK with a 500, so reject it up front.
+function unknownAssignee(assigneeId: number | null | undefined): boolean {
+  return assigneeId != null && !usersRepo.findById(assigneeId);
+}
 
 customersRouter.get("/", (_req, res) => {
   const customers = customersRepo.list();
@@ -29,6 +36,9 @@ customersRouter.post("/", (req, res) => {
   }
   if (!stagesRepo.isCustomerStage(parsed.data.stage)) {
     return res.status(400).json({ error: "invalid_stage" });
+  }
+  if (unknownAssignee(parsed.data.assignee_id)) {
+    return res.status(400).json({ error: "invalid_assignee" });
   }
   const user = (req as any).user;
   const customer = customersRepo.create(parsed.data, user.id);
@@ -59,6 +69,9 @@ customersRouter.patch("/:id", (req, res) => {
   if (parsed.data.stage !== undefined && !stagesRepo.isCustomerStage(parsed.data.stage)) {
     return res.status(400).json({ error: "invalid_stage" });
   }
+  if (unknownAssignee(parsed.data.assignee_id)) {
+    return res.status(400).json({ error: "invalid_assignee" });
+  }
   const existing = customersRepo.findById(id);
   if (!existing) return res.status(404).json({ error: "not_found" });
 
@@ -78,6 +91,30 @@ customersRouter.delete("/:id", (req, res) => {
   if (!Number.isInteger(id)) return res.status(400).json({ error: "invalid_id" });
   customersRepo.remove(id);
   res.json({ ok: true });
+});
+
+customersRouter.get("/:id/milestones", (req, res) => {
+  const id = Number(req.params.id);
+  if (!Number.isInteger(id)) return res.status(400).json({ error: "invalid_id" });
+  res.json({ milestones: customersRepo.listMilestones(id) });
+});
+
+// Ticks / unticks one step; returns the refreshed customer and tick details.
+customersRouter.put("/:id/milestones/:key", (req, res) => {
+  const id = Number(req.params.id);
+  if (!Number.isInteger(id)) return res.status(400).json({ error: "invalid_id" });
+  const parsed = setMilestoneSchema.safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ error: "invalid_input" });
+  if (!stagesRepo.isCustomerMilestone(req.params.key)) {
+    return res.status(400).json({ error: "invalid_milestone" });
+  }
+  if (!customersRepo.findById(id)) return res.status(404).json({ error: "not_found" });
+  const user = (req as any).user;
+  customersRepo.setMilestone(id, req.params.key, parsed.data.done, user.id);
+  res.json({
+    customer: customersRepo.findById(id),
+    milestones: customersRepo.listMilestones(id),
+  });
 });
 
 customersRouter.get("/:id/comments", (req, res) => {

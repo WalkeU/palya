@@ -1,31 +1,43 @@
 import { FormEvent, useRef, useState } from "react";
-import type { Customer, Stage } from "../types";
+import type { Customer, Stage, TeamMember } from "../types";
 import { useStages } from "../utils/stages";
 import { api } from "../api/client";
 import { StagePicker } from "./StagePicker";
+import { AssigneePicker } from "./AssigneePicker";
 import { useClickOutside } from "../hooks/useClickOutside";
 import { useEscapeToClose } from "../hooks/useEscapeToClose";
+import { useUnsavedGuard } from "../hooks/useUnsavedGuard";
 
 export function NewCustomerModal({
+  members,
   onClose,
   onCreated,
 }: {
+  /** Set only while the "Felelős" setting is on; hides the picker otherwise. */
+  members?: TeamMember[];
   onClose: () => void;
   onCreated: (c: Customer) => void;
 }) {
-  useEscapeToClose(onClose);
-  const formRef = useRef<HTMLFormElement>(null);
-  useClickOutside(formRef, onClose);
+  const [assigneeId, setAssigneeId] = useState<string>("");
   const [name, setName] = useState("");
   const [business, setBusiness] = useState("");
   const [phone, setPhone] = useState("");
   const [email, setEmail] = useState("");
   const [note, setNote] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+  // An accidental outside click / Escape must not throw away typed text.
+  const { guard, confirming, dialog: unsavedDialog } = useUnsavedGuard(
+    !submitting &&
+      [name, business, phone, email, note].some((v) => v.trim() !== "")
+  );
+  const requestClose = () => guard(onClose);
+  useEscapeToClose(confirming ? () => {} : requestClose);
+  const formRef = useRef<HTMLFormElement>(null);
+  useClickOutside(formRef, requestClose);
   const { customerStages: STAGES } = useStages();
   const [pickedStage, setStage] = useState<Stage | null>(null);
   // Until one is picked, new customers land in the first column.
   const stage: Stage = pickedStage ?? STAGES[0]?.key ?? "potential";
-  const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   async function handleSubmit(e: FormEvent) {
@@ -46,6 +58,7 @@ export function NewCustomerModal({
           email: email.trim() || null,
           note: note.trim() || null,
           stage,
+          ...(members ? { assignee_id: assigneeId ? Number(assigneeId) : null } : {}),
         },
       });
       onCreated(data.customer);
@@ -132,6 +145,15 @@ export function NewCustomerModal({
             />
           </div>
 
+          {members && (
+            <div className="mb-3.5">
+              <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-ink-500">
+                Felelős
+              </label>
+              <AssigneePicker members={members} value={assigneeId} onChange={setAssigneeId} />
+            </div>
+          )}
+
           <div className="mb-5">
             <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-ink-500">
               Fázis
@@ -153,7 +175,7 @@ export function NewCustomerModal({
           <div className="flex justify-end gap-2">
             <button
               type="button"
-              onClick={onClose}
+              onClick={requestClose}
               className="rounded-lg px-3.5 py-2 text-sm font-medium text-ink-500 transition hover:text-ink-900"
             >
               Mégse
@@ -168,6 +190,7 @@ export function NewCustomerModal({
           </div>
         </form>
       </div>
+      {unsavedDialog}
     </>
   );
 }
